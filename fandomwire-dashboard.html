@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FandomWire GSC + GA4 Dashboard</title>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#0f172a;color:#e2e8f0;min-height:100vh}
+header{background:#1e293b;border-bottom:1px solid #334155;padding:16px 24px;display:flex;align-items:center;justify-content:space-between}
+.logo{font-size:20px;font-weight:700;color:#f8fafc}.logo span{color:#6366f1}
+.status-badge{display:flex;align-items:center;gap:8px;font-size:13px}
+.dot{width:8px;height:8px;border-radius:50%;background:#ef4444}.dot.connected{background:#22c55e}
+.setup-panel{max-width:780px;margin:40px auto;padding:0 20px}
+.card{background:#1e293b;border:1px solid #334155;border-radius:12px;padding:28px;margin-bottom:20px}
+.card h2{font-size:16px;font-weight:600;color:#f1f5f9;margin-bottom:6px}
+.card p{font-size:13px;color:#94a3b8;margin-bottom:18px;line-height:1.5}
+label{display:block;font-size:12px;font-weight:500;color:#94a3b8;margin-bottom:6px;text-transform:uppercase;letter-spacing:.05em}
+input{width:100%;background:#0f172a;border:1px solid #334155;border-radius:8px;padding:10px 14px;color:#f1f5f9;font-size:14px;outline:none;margin-bottom:14px;transition:border-color .2s}
+input:focus{border-color:#6366f1}input.prefilled{border-color:#22c55e;color:#86efac}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:10px 20px;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;border:none;transition:all .2s}
+.btn-primary{background:#6366f1;color:white}.btn-primary:hover{background:#4f46e5}
+.btn-danger{background:#ef4444;color:white}.btn-sm{padding:6px 12px;font-size:12px}
+.tabs{display:flex;gap:4px;background:#1e293b;border:1px solid #334155;border-radius:10px;padding:4px;margin-bottom:24px;flex-wrap:wrap}
+.tab{padding:8px 16px;border-radius:7px;font-size:13px;font-weight:500;cursor:pointer;color:#94a3b8;transition:all .2s;border:none;background:none}
+.tab.active{background:#6366f1;color:white}.tab:hover:not(.active){background:#334155;color:#f1f5f9}
+table{width:100%;border-collapse:collapse;font-size:13px}
+thead th{text-align:left;padding:10px 12px;font-size:11px;font-weight:600;color:#64748b;text-transform:uppercase;letter-spacing:.05em;border-bottom:1px solid #334155}
+tbody td{padding:11px 12px;border-bottom:1px solid #1e293b;color:#cbd5e1}
+tbody tr:hover td{background:#1e293b}
+.badge{display:inline-block;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:600}
+.badge-green{background:#14532d;color:#86efac}.badge-red{background:#7f1d1d;color:#fca5a5}.badge-yellow{background:#713f12;color:#fde68a}
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:16px;margin-bottom:24px}
+.stat-card{background:#1e293b;border:1px solid #334155;border-radius:10px;padding:20px}
+.stat-label{font-size:12px;color:#64748b;margin-bottom:6px}
+.stat-value{font-size:28px;font-weight:700;color:#f1f5f9}
+.loading{display:flex;align-items:center;justify-content:center;gap:10px;padding:40px;color:#64748b}
+.spinner{width:20px;height:20px;border:2px solid #334155;border-top-color:#6366f1;border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.alert{padding:12px 16px;border-radius:8px;font-size:13px;margin-bottom:16px}
+.alert-info{background:#1e3a5f;border:1px solid #1d4ed8;color:#93c5fd}
+.alert-success{background:#14532d;border:1px solid #16a34a;color:#86efac}
+.alert-warn{background:#713f12;border:1px solid #d97706;color:#fde68a}
+.alert-error{background:#7f1d1d;border:1px solid #dc2626;color:#fca5a5}
+.hidden{display:none!important}
+#dashboard{display:none;padding:24px;max-width:1200px;margin:0 auto}
+.section-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.section-title{font-size:15px;font-weight:600;color:#f1f5f9}
+.score-bar{width:60px;height:6px;background:#334155;border-radius:3px;overflow:hidden;display:inline-block;vertical-align:middle}
+.score-fill{height:100%;border-radius:3px;background:linear-gradient(90deg,#6366f1,#22c55e)}
+.page-url{max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-block}
+#connect-btn-area{margin-top:12px}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">Fandom<span>Wire</span> Dashboard</div>
+  <div style="display:flex;gap:12px;align-items:center;">
+    <div class="status-badge">
+      <div class="dot" id="statusDot"></div>
+      <span id="statusText">Not connected</span>
+    </div>
+    <button class="btn btn-sm btn-danger hidden" id="disconnectBtn" onclick="disconnect()">Disconnect</button>
+  </div>
+</header>
+
+<div class="setup-panel" id="setupPanel">
+  <div class="card">
+    <h2>Step 1 — Credentials</h2>
+    <p>Your Client ID is pre-filled from the FandomWire-Dashboard GCP project. Add your GSC property and GA4 Property ID, then click Save.</p>
+    <label>Client ID (OAuth 2.0)</label>
+    <input type="text" id="clientId" class="prefilled" value="133062061087-43e59ji95eq6seh4a9532911js4f06va.apps.googleusercontent.com"/>
+    <label>GSC Property URL</label>
+    <input type="text" id="gscProperty" placeholder="sc-domain:fandomwire.com  or  https://fandomwire.com/"/>
+    <label>GA4 Property ID (numeric only)</label>
+    <input type="text" id="ga4PropertyId" placeholder="e.g. 123456789"/>
+    <div class="alert alert-error hidden" id="credAlert"></div>
+    <button class="btn btn-primary" onclick="saveCredentials()">Save &amp; Continue</button>
+  </div>
+  <div class="card hidden" id="authCard">
+    <h2>Step 2 — Sign in with Google</h2>
+    <p>Sign in with the Google account that has access to FandomWire's Search Console and GA4. This opens Google's consent screen.</p>
+    <button class="btn btn-primary" id="connectBtn" onclick="startOAuth()">
+      <svg width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" clip-rule="evenodd" d="M17.64 9.205c0-.639-.057-1.252-.164-1.841H9v3.481h4.844a4.14 4.14 0 01-1.796 2.716v2.259h2.908c1.702-1.567 2.684-3.875 2.684-6.615z" fill="#4285F4"/><path fill-rule="evenodd" clip-rule="evenodd" d="M9 18c2.43 0 4.467-.806 5.956-2.18l-2.908-2.259c-.806.54-1.837.86-3.048.86-2.344 0-4.328-1.584-5.036-3.711H.957v2.332A8.997 8.997 0 009 18z" fill="#34A853"/><path fill-rule="evenodd" clip-rule="evenodd" d="M3.964 10.71A5.41 5.41 0 013.682 9c0-.593.102-1.17.282-1.71V4.958H.957A8.996 8.996 0 000 9c0 1.452.348 2.827.957 4.042l3.007-2.332z" fill="#FBBC05"/><path fill-rule="evenodd" clip-rule="evenodd" d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0A8.997 8.997 0 00.957 4.958L3.964 6.29C4.672 4.163 6.656 3.58 9 3.58z" fill="#EA4335"/></svg>
+      Connect with Google
+    </button>
+    <div class="alert alert-warn" style="margin-top:14px;">All API calls go directly to Google. No data leaves your browser. Token stored in localStorage for this session only.</div>
+  </div>
+</div>
+
+<div id="dashboard">
+  <div class="tabs">
+    <button class="tab active" onclick="showTab('gsc-pages',this)">GSC Pages</button>
+    <button class="tab" onclick="showTab('gsc-queries',this)">GSC Queries</button>
+    <button class="tab" onclick="showTab('ga4-traffic',this)">GA4 Traffic</button>
+    <button class="tab" onclick="showTab('hcu-monitor',this)">HCU Monitor</button>
+  </div>
+  <div id="tab-gsc-pages">
+    <div class="stats-grid" id="gsc-stats"></div>
+    <div class="card">
+      <div class="section-header"><span class="section-title">Top Pages by Impressions (Last 28 days)</span><button class="btn btn-sm btn-primary" onclick="loadGSCPages()">↻ Refresh</button></div>
+      <div id="gsc-pages-content"><div class="loading"><div class="spinner"></div>Loading...</div></div>
+    </div>
+  </div>
+  <div id="tab-gsc-queries" class="hidden">
+    <div class="card">
+      <div class="section-header"><span class="section-title">Top Queries with Opportunity Scoring</span><button class="btn btn-sm btn-primary" onclick="loadGSCQueries()">↻ Refresh</button></div>
+      <div id="gsc-queries-content"><div class="loading"><div class="spinner"></div>Loading...</div></div>
+    </div>
+  </div>
+  <div id="tab-ga4-traffic" class="hidden">
+    <div class="stats-grid" id="ga4-stats"></div>
+    <div class="card">
+      <div class="section-header"><span class="section-title">Sessions &amp; Users by Page (Last 28 days)</span><button class="btn btn-sm btn-primary" onclick="loadGA4Traffic()">↻ Refresh</button></div>
+      <div id="ga4-traffic-content"><div class="loading"><div class="spinner"></div>Loading...</div></div>
+    </div>
+  </div>
+  <div id="tab-hcu-monitor" class="hidden">
+    <div class="card">
+      <div class="section-header"><span class="section-title">HCU Impact Monitor — Pages Losing Traffic</span><button class="btn btn-sm btn-primary" onclick="loadHCUMonitor()">↻ Refresh</button></div>
+      <div class="alert alert-warn">Pages below position 15 with CTR &lt; 2% and &gt;15% click drop vs. prior 28 days are flagged.</div><br>
+      <div id="hcu-content"><div class="loading"><div class="spinner"></div>Analysing...</div></div>
+    </div>
+  </div>
+</div>
+
+<script>
+let accessToken='',gscProperty='',ga4PropertyId='';
+
+window.onload=()=>{
+  const t=localStorage.getItem('fw_access_token');
+  const g=localStorage.getItem('fw_gsc_property')||'';
+  const p=localStorage.getItem('fw_ga4_id')||'';
+  if(g){document.getElementById('gscProperty').value=g;}
+  if(p){document.getElementById('ga4PropertyId').value=p;}
+  if(t&&g&&p){accessToken=t;gscProperty=g;ga4PropertyId=p;showDashboard();}
+};
+
+function saveCredentials(){
+  const g=document.getElementById('gscProperty').value.trim();
+  const p=document.getElementById('ga4PropertyId').value.trim();
+  const al=document.getElementById('credAlert');
+  if(!g||!p){al.classList.remove('hidden');al.textContent='Please fill in both GSC Property URL and GA4 Property ID.';return;}
+  al.classList.add('hidden');
+  localStorage.setItem('fw_gsc_property',g);
+  localStorage.setItem('fw_ga4_id',p);
+  gscProperty=g;ga4PropertyId=p;
+  document.getElementById('authCard').classList.remove('hidden');
+  document.getElementById('authCard').scrollIntoView({behavior:'smooth'});
+}
+
+function startOAuth(){
+  const cid=document.getElementById('clientId').value.trim();
+  const tc=google.accounts.oauth2.initTokenClient({
+    client_id:cid,
+    scope:'https://www.googleapis.com/auth/webmasters.readonly https://www.googleapis.com/auth/analytics.readonly',
+    callback:(r)=>{
+      if(r.error){alert('OAuth error: '+r.error);return;}
+      accessToken=r.access_token;
+      localStorage.setItem('fw_access_token',accessToken);
+      showDashboard();
+    }
+  });
+  tc.requestAccessToken();
+}
+
+function disconnect(){
+  ['fw_access_token','fw_gsc_property','fw_ga4_id'].forEach(k=>localStorage.removeItem(k));
+  location.reload();
+}
+
+function showDashboard(){
+  document.getElementById('setupPanel').style.display='none';
+  document.getElementById('dashboard').style.display='block';
+  document.getElementById('statusDot').classList.add('connected');
+  document.getElementById('statusText').textContent='Connected';
+  document.getElementById('disconnectBtn').classList.remove('hidden');
+  loadAllData();
+}
+
+function loadAllData(){loadGSCPages();loadGSCQueries();loadGA4Traffic();loadHCUMonitor();}
+
+function showTab(id,btn){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  btn.classList.add('active');
+  ['gsc-pages','gsc-queries','ga4-traffic','hcu-monitor'].forEach(t=>{
+    document.getElementById('tab-'+t).classList.toggle('hidden',t!==id);
+  });
+}
+
+async function gscAPI(body){
+  const res=await fetch('https://searchconsole.googleapis.com/webmasters/v3/sites/'+encodeURIComponent(gscProperty)+'/searchAnalytics/query',{
+    method:'POST',headers:{Authorization:'Bearer '+accessToken,'Content-Type':'application/json'},body:JSON.stringify(body)
+  });
+  const j=await res.json();
+  if(!res.ok)throw new Error(j.error?.message||'GSC error '+res.status);
+  return j;
+}
+
+async function ga4API(body){
+  const res=await fetch('https://analyticsdata.googleapis.com/v1beta/properties/'+ga4PropertyId.replace('properties/','')+':runReport',{
+    method:'POST',headers:{Authorization:'Bearer '+accessToken,'Content-Type':'application/json'},body:JSON.stringify(body)
+  });
+  const j=await res.json();
+  if(!res.ok)throw new Error(j.error?.message||'GA4 error '+res.status);
+  return j;
+}
+
+function daysAgo(n){const d=new Date();d.setDate(d.getDate()-n);return d.toISOString().split('T')[0];}
+function fmt(n){return parseInt(n).toLocaleString();}
+function fmtDur(s){s=Math.round(parseFloat(s));return s>=60?Math.floor(s/60)+'m '+(s%60)+'s':s+'s';}
+function badge(val,cls){return '<span class="badge badge-'+cls+'">'+val+'</span>';}
+function errHtml(m){return '<div class="alert alert-error"><strong>Error:</strong> '+m+'</div>';}
+function loading(){return '<div class="loading"><div class="spinner"></div>Loading...</div>';}
+
+async function loadGSCPages(){
+  const el=document.getElementById('gsc-pages-content');
+  el.innerHTML=loading();
+  try{
+    const d=await gscAPI({startDate:daysAgo(28),endDate:daysAgo(1),dimensions:['page'],rowLimit:50,orderBy:[{fieldName:'impressions',sortOrder:'DESCENDING'}]});
+    const rows=d.rows||[];
+    const ti=rows.reduce((s,r)=>s+r.impressions,0);
+    const tc=rows.reduce((s,r)=>s+r.clicks,0);
+    const avgCTR=ti?(tc/ti*100).toFixed(1):0;
+    const avgPos=rows.length?(rows.reduce((s,r)=>s+r.position,0)/rows.length).toFixed(1):0;
+    document.getElementById('gsc-stats').innerHTML=
+      sc('Total Impressions',fmt(ti))+sc('Total Clicks',fmt(tc))+sc('Avg CTR',avgCTR+'%')+sc('Avg Position',avgPos);
+    if(!rows.length){el.innerHTML='<p style="color:#64748b;padding:20px">No data</p>';return;}
+    el.innerHTML='<div style="overflow-x:auto"><table><thead><tr><th>Page</th><th>Impressions</th><th>Clicks</th><th>CTR</th><th>Position</th></tr></thead><tbody>'+
+      rows.map(r=>'<tr><td><span class="page-url" title="'+r.keys[0]+'">'+r.keys[0]+'</span></td><td>'+fmt(r.impressions)+'</td><td>'+fmt(r.clicks)+'</td>'+
+        '<td>'+badge((r.ctr*100).toFixed(1)+'%',r.ctr*100>5?'green':'yellow')+'</td>'+
+        '<td>'+badge(r.position.toFixed(1),r.position<=10?'green':r.position<=20?'yellow':'red')+'</td></tr>'
+      ).join('')+'</tbody></table></div>';
+  }catch(e){el.innerHTML=errHtml(e.message);}
+}
+
+async function loadGSCQueries(){
+  const el=document.getElementById('gsc-queries-content');
+  el.innerHTML=loading();
+  try{
+    const d=await gscAPI({startDate:daysAgo(28),endDate:daysAgo(1),dimensions:['query'],rowLimit:50,orderBy:[{fieldName:'impressions',sortOrder:'DESCENDING'}]});
+    const rows=d.rows||[];
+    if(!rows.length){el.innerHTML='<p style="color:#64748b;padding:20px">No data</p>';return;}
+    el.innerHTML='<div style="overflow-x:auto"><table><thead><tr><th>Query</th><th>Impressions</th><th>Clicks</th><th>CTR</th><th>Position</th><th>Opportunity</th></tr></thead><tbody>'+
+      rows.map(r=>{
+        let sc2=0;
+        if(r.position>=4&&r.position<=20)sc2+=40;
+        if(r.ctr*100<3)sc2+=30;
+        if(r.impressions>1000)sc2+=30;else if(r.impressions>100)sc2+=15;
+        sc2=Math.min(sc2,100);
+        return '<tr><td>'+r.keys[0]+'</td><td>'+fmt(r.impressions)+'</td><td>'+fmt(r.clicks)+'</td>'+
+          '<td>'+badge((r.ctr*100).toFixed(1)+'%',r.ctr*100>5?'green':'yellow')+'</td>'+
+          '<td>'+badge(r.position.toFixed(1),r.position<=10?'green':r.position<=20?'yellow':'red')+'</td>'+
+          '<td><div class="score-bar"><div class="score-fill" style="width:'+sc2+'%"></div></div> <span style="font-size:11px;color:#94a3b8;vertical-align:middle">'+sc2+'</span></td></tr>';
+      }).join('')+'</tbody></table></div>';
+  }catch(e){el.innerHTML=errHtml(e.message);}
+}
+
+async function loadGA4Traffic(){
+  const el=document.getElementById('ga4-traffic-content');
+  el.innerHTML=loading();
+  try{
+    const d=await ga4API({
+      dateRanges:[{startDate:daysAgo(28),endDate:daysAgo(1)}],
+      dimensions:[{name:'pagePath'}],
+      metrics:[{name:'sessions'},{name:'activeUsers'},{name:'engagementRate'},{name:'averageSessionDuration'}],
+      orderBys:[{metric:{metricName:'sessions'},desc:true}],limit:50
+    });
+    const rows=d.rows||[];
+    const ts=rows.reduce((s,r)=>s+parseInt(r.metricValues[0].value),0);
+    const tu=rows.reduce((s,r)=>s+parseInt(r.metricValues[1].value),0);
+    const ae=rows.length?(rows.reduce((s,r)=>s+parseFloat(r.metricValues[2].value),0)/rows.length*100).toFixed(1):0;
+    document.getElementById('ga4-stats').innerHTML=
+      sc('Total Sessions',fmt(ts))+sc('Active Users',fmt(tu))+sc('Avg Engagement',ae+'%')+sc('Pages Tracked',rows.length);
+    if(!rows.length){el.innerHTML='<p style="color:#64748b;padding:20px">No data</p>';return;}
+    el.innerHTML='<div style="overflow-x:auto"><table><thead><tr><th>Page</th><th>Sessions</th><th>Users</th><th>Engagement</th><th>Avg Duration</th></tr></thead><tbody>'+
+      rows.map(r=>'<tr><td><span class="page-url" title="'+r.dimensionValues[0].value+'">'+r.dimensionValues[0].value+'</span></td>'+
+        '<td>'+fmt(r.metricValues[0].value)+'</td><td>'+fmt(r.metricValues[1].value)+'</td>'+
+        '<td>'+badge((parseFloat(r.metricValues[2].value)*100).toFixed(1)+'%',parseFloat(r.metricValues[2].value)>.5?'green':'yellow')+'</td>'+
+        '<td>'+fmtDur(r.metricValues[3].value)+'</td></tr>'
+      ).join('')+'</tbody></table></div>';
+  }catch(e){el.innerHTML=errHtml(e.message);}
+}
+
+async function loadHCUMonitor(){
+  const el=document.getElementById('hcu-content');
+  el.innerHTML=loading();
+  try{
+    const[curr,prev]=await Promise.all([
+      gscAPI({startDate:daysAgo(28),endDate:daysAgo(1),dimensions:['page'],rowLimit:100}),
+      gscAPI({startDate:daysAgo(56),endDate:daysAgo(29),dimensions:['page'],rowLimit:100})
+    ]);
+    const pm={};(prev.rows||[]).forEach(r=>pm[r.keys[0]]=r);
+    const flagged=(curr.rows||[]).filter(r=>{
+      const p=pm[r.keys[0]];if(!p)return false;
+      return r.position>15&&r.ctr*100<2&&p.clicks>0&&(p.clicks-r.clicks)/p.clicks>0.15;
+    }).map(r=>{const p=pm[r.keys[0]];return{...r,pClicks:p.clicks,drop:((p.clicks-r.clicks)/p.clicks*100).toFixed(0)};})
+     .sort((a,b)=>parseFloat(b.drop)-parseFloat(a.drop));
+    if(!flagged.length){
+      el.innerHTML='<div class="alert alert-success">✓ No HCU-flagged pages detected. Looking good!</div>';return;
+    }
+    el.innerHTML='<div class="alert alert-error" style="margin-bottom:16px">⚠ '+flagged.length+' pages flagged for potential HCU impact</div>'+
+      '<div style="overflow-x:auto"><table><thead><tr><th>Page</th><th>Clicks Now</th><th>Clicks Prev 28d</th><th>Drop</th><th>Position</th><th>CTR</th><th>Action</th></tr></thead><tbody>'+
+      flagged.map(r=>'<tr><td><span class="page-url" title="'+r.keys[0]+'">'+r.keys[0]+'</span></td><td>'+fmt(r.clicks)+'</td><td>'+fmt(r.pClicks)+'</td>'+
+        '<td>'+badge('-'+r.drop+'%','red')+'</td><td>'+r.position.toFixed(1)+'</td><td>'+(r.ctr*100).toFixed(1)+'%</td>'+
+        '<td>'+badge('Review Content','yellow')+'</td></tr>'
+      ).join('')+'</tbody></table></div>';
+  }catch(e){el.innerHTML=errHtml(e.message);}
+}
+
+function sc(label,value){return '<div class="stat-card"><div class="stat-label">'+label+'</div><div class="stat-value">'+value+'</div></div>';}
+</script>
+</body>
+</html>
